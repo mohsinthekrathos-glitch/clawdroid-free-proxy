@@ -1,0 +1,42 @@
+name = "clawdroid-free-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Free-tier Workers configuration (no credit card required).
+# All provider API keys MUST be added via `wrangler secret put`, never here.
+
+[vars]
+# Comma-separated override for default upstream model IDs (optional).
+GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+GROQ_MODEL = "openai/gpt-oss-120b"
+OPENROUTER_MODEL = "openrouter/free"
+CEREBRAS_MODEL = "gpt-oss-120b"
+MISTRAL_MODEL = "mistral-small-latest"
+GITHUB_MODEL = "openai/gpt-4.1-mini"
+POLLINATIONS_MODEL = "openai"
+
+# Optional comma-separated custom routing order for "auto"
+# AUTO_PROVIDER_ORDER = "gemini,groq,cerebras,openrouter,github,mistral,pollinations"
+
+# Cooldown duration defaults (seconds)
+DEFAULT_RATE_LIMIT_COOLDOWN_SEC = "60"
+AUTH_ERROR_COOLDOWN_SEC = "3600"
+TRANSIENT_ERROR_COOLDOWN_SEC = "30"
+
+# Optional per-client-IP rate limit (0 = disabled). Useful for public deployments
+# so a single client cannot exhaust your shared free-tier provider pool.
+PROXY_MAX_RPM_PER_IP = "20"
+
+# Set to "true" to expose debug headers (provider, model, key slot, attempt count, latency).
+# Raw API keys are NEVER exposed in headers or responses.
+EXPOSE_ROUTING_HEADERS = "true"
+
+# Optional: Bind a Workers KV namespace for cross-isolate cooldown/RPD tracking.
+# The proxy works out-of-the-box without KV using isolate-local memory.
+# To enable:
+#   npx wrangler kv namespace create RATE_LIMIT_KV
+# Then uncomment and paste the returned id:
+# [[kv_namespaces]]
+# binding = "RATE_LIMIT_KV"
+# id = "YOUR_KV_NAMESPACE_ID"

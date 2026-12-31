@@ -8,14 +8,22 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -28,7 +36,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -36,12 +46,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import io.clawdroid.core.domain.model.ImageAttachment
 import io.clawdroid.core.ui.theme.DeepBlack
+import io.clawdroid.core.ui.theme.GlassBorder
+import io.clawdroid.core.ui.theme.GlassWhite
 import io.clawdroid.core.ui.theme.GradientCyan
 import io.clawdroid.core.ui.theme.GradientPink
 import io.clawdroid.core.ui.theme.GradientPurple
+import io.clawdroid.core.ui.theme.NeonCyan
+import io.clawdroid.core.ui.theme.TextPrimary
 import io.clawdroid.core.ui.theme.TextSecondary
 import io.clawdroid.feature.chat.ChatEvent
 import io.clawdroid.feature.chat.ChatViewModel
@@ -58,10 +74,25 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import java.io.File
 
+private val DEFAULT_CHAT_MODELS = listOf(
+    "auto",
+    "gemini-flash",
+    "llama-3.3-70b",
+    "gpt-oss-120b",
+    "qwen-3.6-27b",
+    "gpt-4.1-mini",
+    "openrouter-free",
+    "mistral-small",
+    "pollinations",
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
     onNavigateToSettings: () -> Unit = {},
+    currentModel: String = "auto",
+    availableModels: List<String> = DEFAULT_CHAT_MODELS,
+    onModelSelected: (String) -> Unit = {},
     viewModel: ChatViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
@@ -234,6 +265,11 @@ fun ChatScreen(
                         containerColor = Color.Transparent
                     ),
                     actions = {
+                        ModelSelectorPill(
+                            currentModel = currentModel,
+                            models = availableModels,
+                            onModelSelected = onModelSelected,
+                        )
                         IconButton(onClick = onNavigateToSettings) {
                             Icon(
                                 painter = painterResource(LucideR.drawable.lucide_ic_settings),
@@ -294,5 +330,81 @@ fun ChatScreen(
             onCameraToggle = onVoiceCameraToggle,
             cameraCaptureManager = cameraCaptureManager
         )
+    }
+}
+
+@Composable
+private fun ModelSelectorPill(
+    currentModel: String,
+    models: List<String>,
+    onModelSelected: (String) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val displayModel = currentModel.removePrefix("openai/").ifBlank { "auto" }
+
+    Box {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(GlassWhite)
+                .border(1.dp, NeonCyan.copy(alpha = 0.4f), RoundedCornerShape(50))
+                .clickable { expanded = true }
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = displayModel,
+                style = MaterialTheme.typography.labelSmall,
+                color = NeonCyan,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(
+                painter = painterResource(LucideR.drawable.lucide_ic_chevron_down),
+                contentDescription = stringResource(R.string.chat_select_model),
+                tint = NeonCyan,
+                modifier = Modifier
+                    .padding(start = 2.dp)
+                    .size(14.dp),
+            )
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = DeepBlack.copy(alpha = 0.96f),
+        ) {
+            val options = if (displayModel in models) models else listOf(displayModel) + models
+            options.forEach { modelId ->
+                val isSelected = modelId == displayModel
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = modelId,
+                            color = if (isSelected) NeonCyan else TextPrimary,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                painter = painterResource(LucideR.drawable.lucide_ic_check),
+                                contentDescription = null,
+                                tint = NeonCyan,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        if (modelId != displayModel) {
+                            onModelSelected(modelId)
+                        }
+                    },
+                )
+            }
+        }
     }
 }

@@ -28,26 +28,44 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 5
         versionName = appVersionName
+
+        val injectedAbi = project.findProperty("android.injected.build.abi") as? String
+        if (!injectedAbi.isNullOrBlank() && !project.hasProperty("enableAbiSplit")) {
+            ndk {
+                abiFilters += injectedAbi.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            }
+        }
     }
 
+    val hasReleaseKeystore = keystorePropertiesFile.exists() &&
+        !keystoreProperties.getProperty("storeFile", "").isEmpty()
+
     signingConfigs {
-        create("release") {
-            storeFile =
-                keystoreProperties.getProperty("storeFile", "")
-                    .takeIf { it.isNotEmpty() }?.let { rootProject.file(it) }
-            storePassword = keystoreProperties.getProperty("storePassword", "")
-            keyAlias = keystoreProperties.getProperty("keyAlias", "")
-            keyPassword = keystoreProperties.getProperty("keyPassword", "")
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword", "")
+                keyAlias = keystoreProperties.getProperty("keyAlias", "")
+                keyPassword = keystoreProperties.getProperty("keyPassword", "")
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         release {
             isMinifyEnabled = true
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

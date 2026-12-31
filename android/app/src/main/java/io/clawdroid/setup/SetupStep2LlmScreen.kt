@@ -1,5 +1,6 @@
 package io.clawdroid.setup
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,11 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -29,6 +36,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.clawdroid.R
 import io.clawdroid.core.ui.theme.DeepBlack
+import io.clawdroid.core.ui.theme.GlassBorder
 import io.clawdroid.core.ui.theme.NeonCyan
 import io.clawdroid.core.ui.theme.TextPrimary
 import io.clawdroid.core.ui.theme.TextSecondary
@@ -55,7 +63,40 @@ fun SetupStep2LlmScreen(viewModel: SetupViewModel) {
             color = TextSecondary,
         )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+            stringResource(R.string.setup_llm_quick_select),
+            style = MaterialTheme.typography.labelMedium,
+            color = NeonCyan,
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FREE_MODEL_PRESETS.forEach { preset ->
+                val isSelected = uiState.llmModel == "openai/$preset" || uiState.llmModel == preset
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { viewModel.onLlmModelPresetSelected(preset) },
+                    label = { Text(preset, style = MaterialTheme.typography.labelMedium) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = NeonCyan.copy(alpha = 0.2f),
+                        selectedLabelColor = NeonCyan,
+                        labelColor = TextSecondary,
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = isSelected,
+                        borderColor = GlassBorder,
+                        selectedBorderColor = NeonCyan.copy(alpha = 0.7f),
+                    ),
+                )
+            }
+        }
 
         OutlinedTextField(
             value = uiState.llmModel,
@@ -69,6 +110,50 @@ fun SetupStep2LlmScreen(viewModel: SetupViewModel) {
             colors = setupFieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )
+
+        OutlinedTextField(
+            value = uiState.llmBaseUrl,
+            onValueChange = viewModel::onLlmBaseUrlChange,
+            label = { Text(stringResource(R.string.setup_llm_base_url_label), color = TextSecondary) },
+            supportingText = {
+                Text(stringResource(R.string.setup_llm_base_url_hint))
+            },
+            singleLine = true,
+            colors = setupFieldColors(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = viewModel::testProxyConnection,
+                enabled = !uiState.proxyTesting,
+            ) {
+                if (uiState.proxyTesting) {
+                    CircularProgressIndicator(
+                        color = NeonCyan,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(16.dp),
+                    )
+                } else {
+                    Text(stringResource(R.string.setup_llm_test_proxy), color = NeonCyan)
+                }
+            }
+            TextButton(onClick = viewModel::resetProxyUrlToDefault) {
+                Text(stringResource(R.string.setup_llm_reset_default), color = TextSecondary)
+            }
+        }
+
+        uiState.proxyStatusMessage?.let { status ->
+            Text(
+                text = status,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (uiState.proxyStatusOk == true) NeonCyan else MaterialTheme.colorScheme.error,
+            )
+        }
 
         OutlinedTextField(
             value = uiState.llmApiKey,
@@ -88,18 +173,6 @@ fun SetupStep2LlmScreen(viewModel: SetupViewModel) {
                     )
                 }
             },
-            colors = setupFieldColors(),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        OutlinedTextField(
-            value = uiState.llmBaseUrl,
-            onValueChange = viewModel::onLlmBaseUrlChange,
-            label = { Text(stringResource(R.string.setup_llm_base_url_label), color = TextSecondary) },
-            supportingText = {
-                Text(stringResource(R.string.setup_llm_base_url_hint))
-            },
-            singleLine = true,
             colors = setupFieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )

@@ -29,12 +29,12 @@ func TestDefaultConfig_WorkspacePath(t *testing.T) {
 	}
 }
 
-// TestDefaultConfig_Model verifies model default is empty (user must configure)
+// TestDefaultConfig_Model verifies model defaults to the free proxy auto-router
 func TestDefaultConfig_Model(t *testing.T) {
 	cfg := DefaultConfig()
 
-	if cfg.LLM.Model != "" {
-		t.Errorf("LLM.Model should be empty by default, got %q", cfg.LLM.Model)
+	if cfg.LLM.Model != DefaultProxyModel {
+		t.Errorf("LLM.Model = %q, want %q", cfg.LLM.Model, DefaultProxyModel)
 	}
 }
 
@@ -81,11 +81,11 @@ func TestDefaultConfig_LLM(t *testing.T) {
 	if cfg.LLM.APIKey != "" {
 		t.Error("LLM API key should be empty by default")
 	}
-	if cfg.LLM.BaseURL != "" {
-		t.Error("LLM BaseURL should be empty by default")
+	if cfg.LLM.BaseURL != DefaultProxyBaseURL {
+		t.Errorf("LLM BaseURL = %q, want %q", cfg.LLM.BaseURL, DefaultProxyBaseURL)
 	}
-	if cfg.LLM.Model != "" {
-		t.Errorf("LLM Model should be empty by default, got %q", cfg.LLM.Model)
+	if cfg.LLM.Model != DefaultProxyModel {
+		t.Errorf("LLM Model = %q, want %q", cfg.LLM.Model, DefaultProxyModel)
 	}
 }
 

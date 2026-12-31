@@ -15,14 +15,17 @@
     <!-- Setup Step 2: LLM -->
     <string name="setup_step_2_of_4">ステップ 2/4</string>
     <string name="setup_llm_title">LLM 設定</string>
-    <string name="setup_llm_description">エージェントを動かす AI モデルを選択します。対応プロバイダーは OpenAI、Anthropic、Gemini です。プロバイダー/モデル形式で入力してください。</string>
+    <string name="setup_llm_description">デフォルトで無料枠 Cloudflare Worker プロキシに接続します（APK 内に API キーは保存されません）。モデルプリセットを選択するか、独自の Worker URL を入力してください。</string>
+    <string name="setup_llm_quick_select">クイックモデル選択</string>
     <string name="setup_llm_model_label">モデル</string>
-    <string name="setup_llm_model_placeholder">プロバイダー/モデル</string>
-    <string name="setup_llm_model_hint">形式: プロバイダー/モデル（例: openai/gpt-5、anthropic/claude-sonnet-4-6、gemini/gemini-3.1-flash）</string>
-    <string name="setup_llm_api_key_label">API キー</string>
-    <string name="setup_llm_api_key_hint">LLM プロバイダー（OpenAI、Anthropic、Gemini）の API キー</string>
-    <string name="setup_llm_base_url_label">ベース URL</string>
-    <string name="setup_llm_base_url_hint">カスタム API エンドポイント。空欄でプロバイダーのデフォルトを使用します。</string>
+    <string name="setup_llm_model_placeholder">openai/auto</string>
+    <string name="setup_llm_model_hint">形式: プロバイダー/モデル（例: openai/auto、openai/gemini-flash、openai/llama-3.3-70b）</string>
+    <string name="setup_llm_api_key_label">API キー（任意）</string>
+    <string name="setup_llm_api_key_hint">公開プロキシ使用時は空欄で構いません。PROXY_AUTH_TOKEN 設定時や直接プロバイダー接続時のみ入力してください。</string>
+    <string name="setup_llm_base_url_label">プロキシベース URL</string>
+    <string name="setup_llm_base_url_hint">/v1 で終わる OpenAI 互換の Cloudflare Worker エンドポイント。</string>
+    <string name="setup_llm_test_proxy">プロキシ接続テスト</string>
+    <string name="setup_llm_reset_default">デフォルトに戻す</string>
     <string name="setup_set_up_later">後で設定</string>
 
     <!-- Setup Step 3: Workspace -->

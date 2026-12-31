@@ -43,6 +43,17 @@ func (f *FlexibleStringSlice) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+const (
+	// DefaultProxyBaseURL is the default OpenAI-compatible Cloudflare Worker gateway endpoint.
+	// Replace with your deployed Worker URL (e.g. https://<name>.<subdomain>.workers.dev/v1),
+	// or override at runtime via CLAWDROID_LLM_BASE_URL or in-app Settings.
+	DefaultProxyBaseURL = "https://clawdroid-free-proxy.workers.dev/v1"
+
+	// DefaultProxyModel uses the "openai/" prefix so ClawDroid routes through the
+	// OpenAI-compatible adapter to the proxy's smart "auto" model router.
+	DefaultProxyModel = "openai/auto"
+)
+
 type LLMConfig struct {
 	Model   string `json:"model" label:"Model" env:"CLAWDROID_LLM_MODEL"`
 	APIKey  string `json:"api_key" label:"API Key" env:"CLAWDROID_LLM_API_KEY"`
@@ -369,7 +380,8 @@ func DefaultConfig() *Config {
 	return &Config{
 		Version: ConfigVersion,
 		LLM: LLMConfig{
-			Model: "",
+			Model:   DefaultProxyModel,
+			BaseURL: DefaultProxyBaseURL,
 		},
 		Agents: AgentsConfig{
 			Defaults: AgentDefaults{

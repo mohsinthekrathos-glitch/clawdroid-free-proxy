@@ -4,14 +4,38 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.clawdroid.backend.api.GatewaySettings
 import io.clawdroid.backend.api.GatewaySettingsStore
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.util.UUID
+
+const val DEFAULT_PROXY_BASE_URL = "https://clawdroid-free-proxy.workers.dev/v1"
+const val DEFAULT_PROXY_MODEL = "openai/auto"
+
+val FREE_MODEL_PRESETS = listOf(
+    "auto",
+    "gemini-flash",
+    "llama-3.3-70b",
+    "gpt-oss-120b",
+    "qwen-3.6-27b",
+    "gpt-4.1-mini",
+    "openrouter-free",
+    "mistral-small",
+    "pollinations",
+)
 
 data class SetupUiState(
     val currentStep: Int = 0,
@@ -22,9 +46,12 @@ data class SetupUiState(
     val gatewayApiKey: String = "",
     val step1Done: Boolean = false,
     // Step 2: LLM
-    val llmModel: String = "",
+    val llmModel: String = DEFAULT_PROXY_MODEL,
     val llmApiKey: String = "",
-    val llmBaseUrl: String = "",
+    val llmBaseUrl: String = DEFAULT_PROXY_BASE_URL,
+    val proxyTesting: Boolean = false,
+    val proxyStatusMessage: String? = null,
+    val proxyStatusOk: Boolean? = null,
     val step2Skipped: Boolean = false,
     // Step 3: Workspace
     val workspace: String = "",
@@ -65,8 +92,67 @@ class SetupViewModel(
     }
 
     fun onLlmModelChange(value: String) = _uiState.update { it.copy(llmModel = value) }
+    fun onLlmModelPresetSelected(alias: String) = _uiState.update { it.copy(llmModel = "openai/$alias") }
     fun onLlmApiKeyChange(value: String) = _uiState.update { it.copy(llmApiKey = value) }
-    fun onLlmBaseUrlChange(value: String) = _uiState.update { it.copy(llmBaseUrl = value) }
+    fun onLlmBaseUrlChange(value: String) = _uiState.update {
+        it.copy(llmBaseUrl = value, proxyStatusMessage = null, proxyStatusOk = null)
+    }
+
+    fun resetProxyUrlToDefault() = _uiState.update {
+        it.copy(
+            llmBaseUrl = DEFAULT_PROXY_BASE_URL,
+            llmModel = DEFAULT_PROXY_MODEL,
+            proxyStatusMessage = null,
+            proxyStatusOk = null,
+        )
+    }
+
+    fun testProxyConnection() {
+        val rawUrl = _uiState.value.llmBaseUrl.trim().trimEnd('/')
+        if (rawUrl.isEmpty()) {
+            _uiState.update { it.copy(proxyStatusOk = false, proxyStatusMessage = "Enter a proxy Base URL first") }
+            return
+        }
+        val healthUrl = rawUrl.removeSuffix("/v1") + "/health"
+        viewModelScope.launch {
+            _uiState.update { it.copy(proxyTesting = true, proxyStatusMessage = null, proxyStatusOk = null) }
+            val client = HttpClient(OkHttp)
+            try {
+                val res = client.get(healthUrl)
+                if (res.status.isSuccess()) {
+                    val json = Json.parseToJsonElement(res.bodyAsText()).jsonObject
+                    val providerCount = json["providers"]?.jsonArray?.size ?: 0
+                    val authReq = json["authRequired"]?.jsonPrimitive?.content == "true"
+                    val note = if (authReq) " (token required)" else " (public free access)"
+                    _uiState.update {
+                        it.copy(
+                            proxyTesting = false,
+                            proxyStatusOk = true,
+                            proxyStatusMessage = "Connected · $providerCount providers ready$note",
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            proxyTesting = false,
+                            proxyStatusOk = false,
+                            proxyStatusMessage = "Proxy returned HTTP ${res.status.value}",
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        proxyTesting = false,
+                        proxyStatusOk = false,
+                        proxyStatusMessage = e.message ?: "Connection failed",
+                    )
+                }
+            } finally {
+                client.close()
+            }
+        }
+    }
 
     fun onWorkspaceChange(value: String) = _uiState.update { it.copy(workspace = value) }
     fun onDataDirChange(value: String) = _uiState.update { it.copy(dataDir = value) }

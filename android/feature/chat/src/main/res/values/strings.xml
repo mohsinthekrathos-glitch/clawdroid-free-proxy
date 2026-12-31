@@ -43,4 +43,5 @@
     <!-- Chat Screen -->
     <string name="chat_title">ClawDroid</string>
     <string name="chat_settings">Settings</string>
+    <string name="chat_select_model">Select LLM model</string>
 </resources>

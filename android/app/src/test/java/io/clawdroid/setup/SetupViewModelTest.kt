@@ -102,6 +102,24 @@ class SetupViewModelTest {
         }
 
         @Test
+        fun `onLlmModelPresetSelected prefixes openai`() {
+            viewModel.onLlmModelPresetSelected("gemini-flash")
+
+            assertEquals("openai/gemini-flash", viewModel.uiState.value.llmModel)
+        }
+
+        @Test
+        fun `resetProxyUrlToDefault restores default proxy URL and model`() {
+            viewModel.onLlmBaseUrlChange("https://custom.example/v1")
+            viewModel.onLlmModelPresetSelected("pollinations")
+
+            viewModel.resetProxyUrlToDefault()
+
+            assertEquals(DEFAULT_PROXY_BASE_URL, viewModel.uiState.value.llmBaseUrl)
+            assertEquals(DEFAULT_PROXY_MODEL, viewModel.uiState.value.llmModel)
+        }
+
+        @Test
         fun `onWorkspaceChange updates workspace`() {
             viewModel.onWorkspaceChange("/home/user/workspace")
 

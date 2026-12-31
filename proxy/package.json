@@ -1,0 +1,19 @@
+{
+  "name": "clawdroid-free-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenAI-compatible Cloudflare Workers proxy aggregating free-tier LLM APIs with multi-key rotation, cooldowns, and auto-failover (free-llm-router / Zerogateway pattern).",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/router.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "typescript": "^5.7.0",
+    "wrangler": "^3.100.0"
+  }
+}

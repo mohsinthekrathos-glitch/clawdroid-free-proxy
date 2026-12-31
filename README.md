@@ -10,6 +10,13 @@ Android AI assistant with an embedded Go backend. Install the APK, launch, and s
 
 Forked from [PicoClaw](https://github.com/sipeed/picoclaw).
 
+> **Free Multi-Model Proxy Edition (arm64-v8a)**  
+> This fork pre-configures ClawDroid to route through a **Cloudflare Workers** OpenAI-compatible proxy (`proxy/`) that aggregates free-tier LLM APIs (Gemini, Groq, Cerebras, OpenRouter, GitHub Models, Mistral, and zero-auth Pollinations AI) with multi-key rotation, cooldowns, HTTP 429 auto-failover, and **zero API keys embedded in the APK**.  
+> - **Setup & Deploy Guide:** [docs/FREE_PROXY_SETUP.md](docs/FREE_PROXY_SETUP.md)  
+> - **Cloudflare Worker Proxy:** [proxy/](proxy/) (`npm test` verifies routing & failover)  
+> - **Automated arm64-v8a APK Build:** [.github/workflows/build-arm64-apk.yml](.github/workflows/build-arm64-apk.yml)  
+> - **In-App Model Selector:** Quick-switch `auto`, `gemini-flash`, `llama-3.3-70b`, `gpt-oss-120b`, `qwen-3.6-27b`, `gpt-4.1-mini`, `openrouter-free`, `mistral-small`, and `pollinations` directly from the Chat top bar or Setup Wizard (dynamically synced from `<base_url>/models`).
+
 ## Architecture
 
 ```mermaid

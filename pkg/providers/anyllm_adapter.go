@@ -44,8 +44,16 @@ func NewAnyLLMAdapter(model, apiKey, baseURL string) (*AnyLLMAdapter, error) {
 		providerName = canonical
 	}
 
+	// When using a custom OpenAI-compatible proxy base_url, allow bare model IDs
+	// such as "auto", "gemini-flash", or "llama-3.3-70b" without an "openai/" prefix.
+	if providerName == "" && baseURL != "" && strings.TrimSpace(model) != "" {
+		providerName = "openai"
+		modelName = strings.TrimSpace(model)
+		model = "openai/" + modelName
+	}
+
 	if providerName == "" {
-		return nil, fmt.Errorf("model must be in provider/model_name format (e.g. openai/gpt-4): %s", model)
+		return nil, fmt.Errorf("model must be in provider/model_name format (e.g. openai/auto): %s", model)
 	}
 
 	p, err := createAnyLLMProvider(providerName, apiKey, baseURL)
@@ -65,6 +73,11 @@ func createAnyLLMProvider(name, apiKey, baseURL string) (anyllm.Provider, error)
 	var opts []anyllm.Option
 	if apiKey != "" {
 		opts = append(opts, anyllm.WithAPIKey(apiKey))
+	} else if name == "openai" && baseURL != "" {
+		// Keyless public proxies (e.g. Cloudflare Worker free-tier router) hold all real
+		// provider keys server-side. Supply a non-secret placeholder solely to satisfy
+		// client SDK validation; never embed real API keys in the app.
+		opts = append(opts, anyllm.WithAPIKey("public-proxy"))
 	}
 	if baseURL != "" {
 		opts = append(opts, anyllm.WithBaseURL(baseURL))
