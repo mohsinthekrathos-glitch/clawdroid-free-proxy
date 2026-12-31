@@ -29,10 +29,14 @@ android {
         versionCode = 5
         versionName = appVersionName
 
-        val injectedAbi = project.findProperty("android.injected.build.abi") as? String
-        if (!injectedAbi.isNullOrBlank() && !project.hasProperty("enableAbiSplit")) {
+        // Prefer -PtargetAbi=arm64-v8a over -Pandroid.injected.build.abi, because
+        // AGP treats android.injected.build.abi as an IDE Run build and injects
+        // android:testOnly="true" (which blocks normal APK sideloading).
+        val targetAbi = (project.findProperty("targetAbi") as? String)
+            ?.takeIf { it.isNotBlank() }
+        if (targetAbi != null && !project.hasProperty("enableAbiSplit")) {
             ndk {
-                abiFilters += injectedAbi.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                abiFilters += targetAbi.split(",").map { it.trim() }.filter { it.isNotEmpty() }
             }
         }
     }
@@ -47,7 +51,15 @@ android {
                 storePassword = keystoreProperties.getProperty("storePassword", "")
                 keyAlias = keystoreProperties.getProperty("keyAlias", "")
                 keyPassword = keystoreProperties.getProperty("keyPassword", "")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
+        }
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 
@@ -61,6 +73,7 @@ android {
         }
         release {
             isMinifyEnabled = true
+            isDebuggable = false
             signingConfig = if (hasReleaseKeystore) {
                 signingConfigs.getByName("release")
             } else {
@@ -90,10 +103,16 @@ android {
 
     splits {
         abi {
-            isEnable = project.hasProperty("enableAbiSplit")
+            val singleArm64 = project.hasProperty("arm64Only")
+            isEnable = project.hasProperty("enableAbiSplit") || singleArm64
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
-            isUniversalApk = true
+            if (singleArm64) {
+                include("arm64-v8a")
+                isUniversalApk = false
+            } else {
+                include("arm64-v8a", "armeabi-v7a", "x86_64")
+                isUniversalApk = true
+            }
         }
     }
 

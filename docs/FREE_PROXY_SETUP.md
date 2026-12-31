@@ -146,18 +146,18 @@ The workflow [`.github/workflows/build-arm64-apk.yml`](../.github/workflows/buil
 1. Tests the Cloudflare Worker proxy (`npm test`).
 2. Builds the embedded Go backend for 64-bit ARM (`make build-android-arm64`).
 3. Sets up JDK 17, Android SDK, and Gradle.
-4. Runs `cd android && ./gradlew assembleRelease -Pandroid.injected.build.abi=arm64-v8a`.
-5. Uploads the `clawdroid-arm64-v8a-apk` artifact.
+4. Runs `cd android && ./gradlew :app:assembleEmbeddedRelease -PtargetAbi=arm64-v8a` (note: avoids `-Pandroid.injected.build.abi` because AGP treats it as an IDE Run build and injects `android:testOnly="true"`, which prevents normal sideloading).
+5. Verifies `testOnly` is absent, verifies APK signature (v1/v2/v3), and uploads the `clawdroid-arm64-v8a-apk` artifact.
 
-> **Signing:** If you configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` as GitHub repository secrets, the APK is signed with your release key. Without those secrets, it automatically falls back to debug signing so any fork can build immediately.
+> **Signing:** If you configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` as GitHub repository secrets, the APK is signed with your release key. Without those secrets, it automatically falls back to debug signing (with v1/v2/v3 schemes enabled) so any fork can build immediately.
 
 ### Option B: Build Locally
 ```bash
 # 1. Build embedded Go backend for arm64-v8a
 make build-android-arm64
 
-# 2. Build arm64-v8a release APK
-cd android && ./gradlew assembleRelease -Pandroid.injected.build.abi=arm64-v8a
+# 2. Build installable arm64-v8a release APK (NO testOnly flag)
+cd android && ./gradlew :app:assembleEmbeddedRelease -PtargetAbi=arm64-v8a
 ```
 
 ### Pointing the App at Your Worker URL
